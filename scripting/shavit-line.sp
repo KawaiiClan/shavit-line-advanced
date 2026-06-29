@@ -108,6 +108,7 @@ ClosestPos g_hClosestPos[STYLE_LIMIT][TRACKS_SIZE];
 
 int g_iIntCache[MAXPLAYERS + 1][10];
 Cookie g_hSettings[SETTINGS_NUMBER];
+bool g_bPlayerSelected[MAXPLAYERS + 1];
 
 int gTELimitData;
 Address gTELimitAddress;
@@ -259,6 +260,7 @@ public void LoadReplay(int style, int track)
 public void Shavit_OnStyleChanged(int client, int oldstyle, int newstyle, int track, bool manual)
 {
 	g_iIntCache[client][TRACK_IDX] = track;
+	g_bPlayerSelected[client] = false;
 
 	if(Shavit_GetReplayFrameCount(newstyle, track) > 0)
 	{
@@ -318,6 +320,14 @@ public void Shavit_OnReplaySaved(int client, int style, float time, int jumps, i
 	}
 
 	g_hClosestPos[style][track] = new ClosestPos(g_hReplayFrames[style][track], 0, 0, frames.Length);
+	
+	for(int i = 1; i <= MaxClients; i++)
+	{
+		if(IsValidClient(i))
+			if(Shavit_GetBhopStyle(client) == style && g_iIntCache[client][TRACK_IDX] == track)
+				if(g_iIntCache[client][STYLE_IDX] != style && !g_bPlayerSelected[client])
+					g_iIntCache[client][STYLE_IDX] = style;
+	}
 }
 	
 public void OnConfigsExecuted()
@@ -406,6 +416,7 @@ public int SelectStyleMenuHandler(Menu menu, MenuAction action, int param1, int 
 		if(0 <= iStyleID <= g_iStyles)
 		{
 			g_iIntCache[param1][STYLE_IDX] = iStyleID;
+			g_bPlayerSelected[param1] = true;
 			ShowToggleMenu(param1);
 		}
 		else
@@ -490,6 +501,7 @@ void PushDefaultSettings(int client)
 	g_iIntCache[client][DUCKCOLOR] = Purple;
 	g_iIntCache[client][NODUCKCOLOR] = Pink;
 	g_iIntCache[client][LINECOLOR] = White;
+	g_bPlayerSelected[client] = false;
 	UpdateTrackStyle(client);
 }
 
@@ -614,3 +626,4 @@ void UpdateTrackStyle(int client)
 	g_iIntCache[client][TRACK_IDX] = Shavit_GetClientTrack(client);
 	g_iIntCache[client][STYLE_IDX] = Shavit_GetBhopStyle(client);
 }
+
